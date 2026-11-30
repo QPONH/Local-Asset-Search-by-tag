@@ -89,7 +89,7 @@ public partial class FolderTagWindow : Window
                 currentCategory = tag.CategoryLabel;
                 // 四个字的标签排三列，右侧栏不浪费横向空间。
                 columnPanel = new WrapPanel { Orientation = Orientation.Horizontal, ItemWidth = 100 };
-                TagGroupView.AddCollapsible(TagTogglePanel, currentCategory, TagGroupView.IsAuthorGroup(currentCategory), columnPanel);
+                TagGroupView.AddCollapsible(TagTogglePanel, currentCategory, columnPanel, "folder");
             }
 
             _tagNameById[tag.Id] = tag.Name;

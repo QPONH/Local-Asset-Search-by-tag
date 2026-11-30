@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -87,6 +88,28 @@ public partial class App : Application
             new RoutedEventHandler(ToolTip_Opened));
         EventManager.RegisterClassHandler(typeof(Window), Mouse.PreviewMouseMoveEvent,
             new MouseEventHandler(Window_PreviewMouseMove));
+        // 所有 ScrollViewer 默认都套上平滑滚轮；自己在 XAML 里标了 Tag 的（竖排、看图侧边栏、
+        // 主结果列表）自己处理，这里跳过。
+        EventManager.RegisterClassHandler(typeof(ScrollViewer), Mouse.PreviewMouseWheelEvent,
+            new MouseWheelEventHandler(ScrollViewer_PreviewMouseWheel));
+    }
+
+    /// <summary>标了这个 Tag 的滚动区自己处理滚轮。</summary>
+    private const string NoSmoothScrollTag = "no-smooth-scroll";
+
+    // 每个 ScrollViewer 一个平滑滚动器；弱表保证窗口关掉后不会被静态字段拖住。
+    private static readonly ConditionalWeakTable<ScrollViewer, SmoothScroller> SmoothScrollers = new();
+
+    private static void ScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled) return;
+        if (sender is not ScrollViewer viewer) return;
+        if (Equals(viewer.Tag, NoSmoothScrollTag)) return;
+        // 文本框内部的滚动（编辑时滚动光标位置）保持系统行为。
+        if (FindAncestor<TextBoxBase>(viewer) is not null) return;
+
+        var scroller = SmoothScrollers.GetValue(viewer, v => new SmoothScroller(v));
+        scroller.HandleWheel(e);
     }
 
     // 当前打开的提示窗。ToolTip 的 IsHitTestVisible 已经是 false，鼠标移动事件仍然
@@ -270,6 +293,18 @@ public partial class App : Application
                     throw new InvalidOperationException($"分类顺序没有生效：期望 {string.Join("、", reversed)}，实际 {string.Join("、", after)}");
                 db!.SetCategoryOrder(before);
                 StartupLog.Write($"自检 标签组排序: {string.Join("、", after)}");
+            });
+
+            // 标签组的折叠状态按界面分别记住（看图侧边栏和主窗口互不影响）。
+            Try("标签组折叠状态按界面分别记住", () =>
+            {
+                Settings.Set("tags.collapsed.main.测试分类", "1");
+                if (!TagGroupView.IsCollapsed("测试分类", "main")) throw new InvalidOperationException("主界面的折叠状态没有生效");
+                if (TagGroupView.IsCollapsed("测试分类", "viewer")) throw new InvalidOperationException("不同界面不应共享折叠状态");
+                Settings.Set("tags.collapsed.viewer.测试分类", "1");
+                Settings.Set("tags.collapsed.main.测试分类", "0");
+                if (TagGroupView.IsCollapsed("测试分类", "main") || !TagGroupView.IsCollapsed("测试分类", "viewer"))
+                    throw new InvalidOperationException("两个界面的折叠状态没有分开");
             });
 
             // GIF：扩展名列表要认它，WIC 解码要能拆出两帧。

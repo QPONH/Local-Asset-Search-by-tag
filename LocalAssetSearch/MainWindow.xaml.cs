@@ -361,7 +361,7 @@ public partial class MainWindow : Window
                     if (previously.Contains(tag.Id)) { _selectedTags.Add(tag.Id); cb.IsChecked = true; }
                 }
 
-                TagGroupView.AddCollapsible(TagPanel, groupName, TagGroupView.IsAuthorGroup(groupName), columnPanel);
+                TagGroupView.AddCollapsible(TagPanel, groupName, columnPanel, "main");
             }
 
             if (TagPanel.Children.Count == 0)

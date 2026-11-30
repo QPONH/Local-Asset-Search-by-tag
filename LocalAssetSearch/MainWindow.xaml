@@ -52,7 +52,7 @@
        <Button Content="跳转" Padding="8,3" Click="Jump_Click"/>
       </StackPanel>
      </DockPanel>
-     <ScrollViewer x:Name="ResultsScroll" VerticalScrollBarVisibility="Auto" PreviewMouseWheel="ResultsScroll_PreviewMouseWheel"><ItemsControl x:Name="Results"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate>
+     <ScrollViewer x:Name="ResultsScroll" VerticalScrollBarVisibility="Auto" Tag="no-smooth-scroll" PreviewMouseWheel="ResultsScroll_PreviewMouseWheel"><ItemsControl x:Name="Results"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.ItemTemplate><DataTemplate>
       <Border Width="280" Margin="5" Padding="7" ContextMenuOpening="Card_ContextMenuOpening" Background="{DynamicResource Brush.Card}" BorderBrush="{DynamicResource Brush.CardBorder}" BorderThickness="1" CornerRadius="8">
        <Border.ContextMenu>
         <ContextMenu>

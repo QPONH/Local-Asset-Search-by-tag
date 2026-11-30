@@ -37,8 +37,23 @@ public static class TagGroupView
     public static bool IsAuthorGroup(string name)
         => string.Equals(name, TagCategory.Author, StringComparison.Ordinal);
 
-    /// <summary>添加一个可折叠分组，返回句柄（需要程序控制展开/收起时用）。</summary>
-    public static CollapsibleGroup AddCollapsible(Panel host, string title, bool collapsed, FrameworkElement content)
+    /// <summary>读取记住的折叠状态（按界面隔离）；没记录过时作者组折叠、其他展开。</summary>
+    public static bool IsCollapsed(string name, string scope)
+    {
+        var saved = Settings.Get(CollapseKey(scope, name), "");
+        if (saved == "1") return true;
+        if (saved == "0") return false;
+        return IsAuthorGroup(name);
+    }
+
+    private static void SaveCollapsed(string scope, string name, bool collapsed)
+        => Settings.Set(CollapseKey(scope, name), collapsed ? "1" : "0");
+
+    private static string CollapseKey(string scope, string name) => $"tags.collapsed.{scope}.{name}";
+
+    /// <summary>添加一个可折叠分组（初始状态取本界面上次记住的），返回句柄。</summary>
+    /// <param name="scope">界面标识，各界面分别记住自己的折叠状态，例如 main / viewer / picker / folder。</param>
+    public static CollapsibleGroup AddCollapsible(Panel host, string title, FrameworkElement content, string scope)
     {
         // 标题行：文字 + 向右延伸的横线（和原来 TagHeader 的观感一致），整行可点击折叠。
         var header = new Grid
@@ -70,12 +85,12 @@ public static class TagGroupView
         header.Children.Add(titleText);
         header.Children.Add(rule);
 
-        var group = new CollapsibleGroup(title, titleText, header, content);
-        group.SetCollapsed(collapsed);
+        var group = new CollapsibleGroup(title, titleText, header, content, (t, c) => SaveCollapsed(scope, t, c));
+        group.SetCollapsed(IsCollapsed(title, scope));
         header.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            group.SetCollapsed(!group.Collapsed);
+            group.SetCollapsed(!group.Collapsed, persist: true);
         };
 
         host.Children.Add(header);
@@ -97,19 +112,24 @@ public sealed class CollapsibleGroup
     public bool Collapsed { get; private set; }
 
     private readonly TextBlock _titleText;
+    private readonly Action<string, bool>? _persist;
 
-    internal CollapsibleGroup(string title, TextBlock titleText, FrameworkElement header, FrameworkElement content)
+    internal CollapsibleGroup(string title, TextBlock titleText, FrameworkElement header, FrameworkElement content,
+        Action<string, bool>? persist = null)
     {
         Title = title;
         _titleText = titleText;
         Header = header;
         Content = content;
+        _persist = persist;
     }
 
-    public void SetCollapsed(bool collapsed)
+    /// <summary>persist=true 时记住这次折叠状态（用户点击），程序内部切换不写设置。</summary>
+    public void SetCollapsed(bool collapsed, bool persist = false)
     {
         Collapsed = collapsed;
         _titleText.Text = (collapsed ? "▶ " : "▼ ") + Title;
         Content.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        if (persist) _persist?.Invoke(Title, collapsed);
     }
 }

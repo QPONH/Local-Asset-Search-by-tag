@@ -12,7 +12,8 @@
       <TextBlock Text="给这个作品打标签" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
       <Button x:Name="TagSidebarCloseButton" Content="◂" HorizontalAlignment="Right" VerticalAlignment="Center" Padding="8,2" Click="ToggleTagSidebar_Click" ToolTip="收起侧边栏"/>
      </Grid>
-     <ScrollViewer Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="TagSidebarPanel"/></ScrollViewer>
+     <ScrollViewer x:Name="TagSidebarScroll" Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" Tag="no-smooth-scroll"
+                   PreviewMouseWheel="TagSidebarScroll_PreviewMouseWheel"><StackPanel x:Name="TagSidebarPanel"/></ScrollViewer>
      <TextBlock Grid.Row="2" Text="勾选立即保存，不用点应用。" FontSize="11" Foreground="{DynamicResource Brush.Muted}" Margin="0,8,0,0" TextWrapping="Wrap"/>
     </Grid>
    </Border>
@@ -41,7 +42,7 @@
     </Grid>
 
     <!-- 竖排：所有图片从上到下一张接一张，向下滚动查看；Ctrl+滚轮平滑缩放整列。 -->
-    <ScrollViewer x:Name="VerticalViewer" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="Transparent"
+    <ScrollViewer x:Name="VerticalViewer" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Background="Transparent" Tag="no-smooth-scroll"
                   PreviewMouseWheel="VerticalViewer_PreviewMouseWheel">
      <StackPanel x:Name="VerticalPanel" Margin="0,10,0,10"/>
     </ScrollViewer>

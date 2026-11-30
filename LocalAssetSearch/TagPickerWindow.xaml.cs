@@ -94,7 +94,7 @@ public partial class TagPickerWindow : Window
 
                 // 一般标签最多四个字，排得密一点：窗口宽度下能放六列。
                 var wrap = new WrapPanel { Orientation = Orientation.Horizontal, ItemWidth = 110 };
-                var collapsible = TagGroupView.AddCollapsible(TagPanel, currentCategory, TagGroupView.IsAuthorGroup(currentCategory), wrap);
+                var collapsible = TagGroupView.AddCollapsible(TagPanel, currentCategory, wrap, "picker");
                 group = new TagGroup { Group = collapsible, Panel = wrap };
                 _groups.Add(group);
             }

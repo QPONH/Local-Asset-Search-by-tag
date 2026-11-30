@@ -80,6 +80,8 @@ public partial class ImageViewerWindow : Window
 
     // 侧边栏打标签：读库、写库都即时完成，不需要点「应用」。
     private readonly Database _db = new();
+    // 侧边栏滚动和主界面用同一套平滑参数。
+    private readonly SmoothScroller? _tagSidebarScroller;
     private bool _tagSidebarVisible;
     private bool _tagSidebarLoading;
 
@@ -109,6 +111,7 @@ public partial class ImageViewerWindow : Window
     public ImageViewerWindow(string folderPath)
     {
         InitializeComponent();
+        _tagSidebarScroller = new SmoothScroller(TagSidebarScroll);
         WindowSizeStore.Restore(this, "viewer");
         WindowSizeStore.Track(this, "viewer");
         // 打开一律最大化；全屏/还原时用 RestoreBounds 回到普通尺寸。
@@ -547,6 +550,9 @@ public partial class ImageViewerWindow : Window
 
     // ---------- 标签侧边栏 ----------
 
+    private void TagSidebarScroll_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        => _tagSidebarScroller?.HandleWheel(e);
+
     private void ToggleTagSidebar_Click(object sender, RoutedEventArgs e)
     {
         _tagSidebarVisible = !_tagSidebarVisible;
@@ -605,9 +611,8 @@ public partial class ImageViewerWindow : Window
                     content.Children.Add(cb);
                 }
 
-                // 作者组是自动建的、通常很长，默认收起来；其他组默认展开。
-                var collapsed = TagGroupView.IsAuthorGroup(group.Key);
-                TagGroupView.AddCollapsible(TagSidebarPanel, group.Key, collapsed, content);
+                // 折叠状态取本界面（看图侧边栏）上次记住的，和主窗口互不影响。
+                TagGroupView.AddCollapsible(TagSidebarPanel, group.Key, content, "viewer");
             }
         }
         finally { _tagSidebarLoading = false; }
@@ -847,10 +852,10 @@ public partial class ImageViewerWindow : Window
         RestartAutoTimer();
     }
 
-    /// <summary>竖排模式下翻页 = 滚动一屏的 85%。</summary>
-    private void ScrollVertical(int direction)
+    /// <summary>竖排模式下翻页 = 滚动一屏的 fraction（上下键用 0.3，翻页键用 0.85）。</summary>
+    private void ScrollVertical(int direction, double fraction = 0.85)
     {
-        var amount = Math.Max(120, VerticalViewer.ViewportHeight * 0.85) * direction;
+        var amount = Math.Max(80, VerticalViewer.ViewportHeight * fraction) * direction;
         var target = Math.Clamp(VerticalViewer.VerticalOffset + amount, 0, VerticalViewer.ScrollableHeight);
         VerticalViewer.ScrollToVerticalOffset(target);
     }
@@ -1230,15 +1235,15 @@ public partial class ImageViewerWindow : Window
             or Key.PageUp or Key.PageDown or Key.Home or Key.End)
             return;
 
-        // 竖排模式：上下键调自动下滑速度，PageUp/PageDown/空格滚动。
+        // 竖排模式：上下键小幅滚动（0.3 屏），PageUp/PageDown/空格滚一屏。
         if (_layout == ViewerLayout.Vertical)
         {
             switch (e.Key)
             {
                 case Key.Up:
-                    e.Handled = true; AdjustScrollSpeed(-10); return;
+                    e.Handled = true; ScrollVertical(-1, 0.3); return;
                 case Key.Down:
-                    e.Handled = true; AdjustScrollSpeed(+10); return;
+                    e.Handled = true; ScrollVertical(1, 0.3); return;
                 case Key.PageUp:
                     e.Handled = true; ScrollVertical(-1); return;
                 case Key.PageDown:
